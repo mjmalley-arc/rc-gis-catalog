@@ -217,7 +217,7 @@ const agol = {
   async update(rec) { await this.call(CFG.LAYER + '/applyEdits', {updates: JSON.stringify([{attributes: this.attrs(rec)}])}, true); rec.EditDate = now(); rec.Editor = this.user; return rec; },
   async add(rec) { const r = await this.call(CFG.LAYER + '/applyEdits', {adds: JSON.stringify([{attributes: this.attrs(rec)}])}, true); const q = await this.call(CFG.LAYER + '/query', {objectIds: r.addResults[0].objectId, outFields: '*'}); const n = q.features[0].attributes; S.items.push(n); return n; },
   async remove(rec) { await this.call(CFG.LAYER + '/applyEdits', {deletes: rec.OBJECTID}, true); if (CFG.NOTES) await this.call(CFG.NOTES + '/deleteFeatures', {where: `CatalogGlobalID='${rec.GlobalID}'`}, true); S.items = S.items.filter(r => r !== rec); },
-  async addNote(n) { await this.call(CFG.NOTES + '/applyEdits', {adds: JSON.stringify([{attributes: n}])}, true); n.CreationDate = now(); n.Creator = this.user; },
+  async addNote(n) { if (!CFG.NOTES) { toast('Comments are not set up yet (no Notes table)'); throw new Error('No Notes table'); } await this.call(CFG.NOTES + '/applyEdits', {adds: JSON.stringify([{attributes: n}])}, true); n.CreationDate = now(); n.Creator = this.user; },
   async notesFor(rec) { if (!CFG.NOTES) return []; const r = await this.call(CFG.NOTES + '/query', {where: `CatalogGlobalID='${rec.GlobalID}'`, outFields: '*', orderByFields: 'CreationDate DESC'}); return r.features.map(f => f.attributes); },
   async setThumb(rec, file) { const fd = new FormData(); fd.append('attachment', file); fd.append('f', 'json'); fd.append('token', this.token); await fetch(`${CFG.LAYER}/${rec.OBJECTID}/addAttachment`, {method: 'POST', body: fd}); rec.Thumb = URL.createObjectURL(file); }
 };
