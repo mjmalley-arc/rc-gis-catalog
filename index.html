@@ -393,8 +393,8 @@ function editForm(r) {
     <label for="fSummary">One-line summary</label><input type="text" id="fSummary" required maxlength="300" value="${esc(r.Summary)}">
     <label for="fDesc">More detail (optional)</label><textarea id="fDesc">${esc(r.Description)}</textarea>
     <label>Topics <span class="hint">(pick one or more)</span></label>${topicPicker(splitList(r.Topics))}
-    <label for="fSource">Source</label><select id="fSource" required><option value="">Choose…</option>${opt(sources, r.Source)}</select>
-    <label for="fType">Type</label><select id="fType" required><option value="">Choose…</option>${opt(['App', 'Feature', 'Reference'], r.ItemType)}</select>
+    <label for="eSource">Source <span class="hint">(pick from the list or type a new one)</span></label><input type="text" id="eSource" list="srcList" required autocomplete="off" value="${esc(r.Source || '')}"><datalist id="srcList">${sources.map(v => `<option value="${esc(v)}">`).join('')}</datalist>
+    <label for="eType">Type</label><select id="eType" required><option value="">Choose…</option>${opt(['App', 'Feature', 'Reference'], r.ItemType)}</select>
     <div class="hint">App: something you open and use. Feature: a layer or service you add to a map. Reference: a guide, document or index.</div>
     <label for="fAccess">Who can open it</label><select id="fAccess">${opt(['Public', 'Red Cross', 'Other'], r.AccessLevel)}</select>
     <label for="fTags">Tags (comma separated)</label><input type="text" id="fTags" value="${esc(r.Tags)}">
@@ -416,7 +416,7 @@ function editForm(r) {
     e.preventDefault();
     if (!sel.size) { toast('Pick at least one topic'); return; }
     Object.assign(r, {PrimaryURL: $('fUrl').value.trim(), Title: $('fTitle').value.trim(), Summary: $('fSummary').value.trim(), Description: $('fDesc').value.trim(),
-      Topics: [...sel].join(', '), Source: $('fSource').value, ItemType: $('fType').value, AccessLevel: $('fAccess').value, Tags: $('fTags').value.trim(),
+      Topics: [...sel].join(', '), Source: (v => sources.find(x => x.toLowerCase() === v.toLowerCase()) || v)($('eSource').value.trim().replace(/\s+/g, ' ')), ItemType: $('eType').value, AccessLevel: $('fAccess').value, Tags: $('fTags').value.trim(),
       LastVerified: now(), VerifiedBy: DB.user});
     const saved = isNew ? await DB.add(r) : await DB.update(r);
     const f = $('fThumb').files[0]; if (f) await DB.setThumb(saved, f);

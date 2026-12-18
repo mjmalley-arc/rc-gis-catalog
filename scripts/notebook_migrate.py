@@ -22,9 +22,6 @@ COPY_NAME = "RC_GIS_Catalog_TEST"
 MAPPING_CSV = "/arcgis/home/category-migration-draft.csv"
 DRY_RUN = False              # True: only print what would change
 
-SOURCES = ["Red Cross", "FEMA", "Esri", "NOAA / NWS", "US Census", "USGS", "NASA",
-           "Federal - Other", "State / Local", "Other / Commercial"]
-
 # ---------- 1. pick the target ----------
 src = gis.content.get(SOURCE_ITEM_ID)
 if src is None:
@@ -50,9 +47,8 @@ print("Copy this service URL into the app's LAYER setting:", flc.url)
 have = {f["name"] for f in table.properties.fields}
 new_fields = [
     {"name": "Topics", "type": "esriFieldTypeString", "alias": "Topics", "length": 500, "nullable": True, "editable": True},
-    {"name": "Source", "type": "esriFieldTypeString", "alias": "Source", "length": 50, "nullable": True, "editable": True,
-     "domain": {"type": "codedValue", "name": "RC_Catalog_Source",
-                "codedValues": [{"name": s, "code": s} for s in SOURCES]}},
+    # Source is free text (no domain) so any mapper can add a new source; the app suggests existing ones
+    {"name": "Source", "type": "esriFieldTypeString", "alias": "Source", "length": 100, "nullable": True, "editable": True},
     {"name": "LastVerified", "type": "esriFieldTypeDate", "alias": "Last verified", "nullable": True, "editable": True},
     {"name": "VerifiedBy", "type": "esriFieldTypeString", "alias": "Verified by", "length": 128, "nullable": True, "editable": True},
     {"name": "LinkStatus", "type": "esriFieldTypeString", "alias": "Link status", "length": 20, "nullable": True, "editable": True},
@@ -63,6 +59,11 @@ if todo and not DRY_RUN:
     print("Adding fields:", [f["name"] for f in todo], table.manager.add_to_definition({"fields": todo}))
 else:
     print("Fields to add:", [f["name"] for f in todo] or "none")
+
+# earlier versions gave Source a fixed list (domain); remove it so new sources can be added
+src_field = next((f for f in table.properties.fields if f["name"] == "Source"), None)
+if src_field and src_field.get("domain") and not DRY_RUN:
+    print("Source list removed:", table.manager.update_definition({"fields": [{"name": "Source", "domain": None}]}))
 
 # ---------- 3. attachments ----------
 if not table.properties.get("hasAttachments") and not DRY_RUN:
