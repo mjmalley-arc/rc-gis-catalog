@@ -135,9 +135,10 @@ form textarea{min-height:80px;resize:vertical}
    MODE 'local' runs on the embedded copy (this prototype).
    MODE 'agol' talks to the hosted table through the REST API with the signed-in user's own token. */
 const CFG = {
-  MODE: 'local',
+  // ?mode=agol in the page URL tries live mode without changing the default
+  MODE: new URLSearchParams(location.search).get('mode') === 'agol' || sessionStorage.getItem('rc-mode') === 'agol' ? 'agol' : 'local',
   PORTAL: 'https://arc-nhq-gis.maps.arcgis.com',
-  CLIENT_ID: '',                // OAuth app (Developer credentials) item in the org
+  CLIENT_ID: '13hFOuf9NjGB45wV',                // OAuth app (Developer credentials) item in the org
   LAYER: '',                    // .../FeatureServer/0  (RC_GIS_Catalog)
   NOTES: '',                    // .../FeatureServer/1  (RC_GIS_Catalog_Notes)
   STALE_DAYS: 180,
@@ -220,6 +221,7 @@ const agol = {
   async notesFor(rec) { if (!CFG.NOTES) return []; const r = await this.call(CFG.NOTES + '/query', {where: `CatalogGlobalID='${rec.GlobalID}'`, outFields: '*', orderByFields: 'CreationDate DESC'}); return r.features.map(f => f.attributes); },
   async setThumb(rec, file) { const fd = new FormData(); fd.append('attachment', file); fd.append('f', 'json'); fd.append('token', this.token); await fetch(`${CFG.LAYER}/${rec.OBJECTID}/addAttachment`, {method: 'POST', body: fd}); rec.Thumb = URL.createObjectURL(file); }
 };
+if (CFG.MODE === 'agol') sessionStorage.setItem('rc-mode', 'agol');
 const DB = CFG.MODE === 'agol' ? agol : local;
 
 /* ================= State ================= */
