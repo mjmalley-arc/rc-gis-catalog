@@ -32,7 +32,7 @@ if MAKE_TEST_COPY:
     if existing:
         target = existing[0]
     else:
-        cat_id = next(t.properties.id for t in src.tables if t.properties.name == "RC_GIS_Catalog")
+        cat_id = next(i for i, t in enumerate(src.tables) if t.properties.name == "RC_GIS_Catalog")  # position in the list, not the layer ID
         target = src.copy_feature_layer_collection(service_name=COPY_NAME, layers=[], tables=[cat_id])
     print("Working on COPY:", target.title, target.homepage)
 else:
