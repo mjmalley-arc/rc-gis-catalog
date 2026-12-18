@@ -94,6 +94,16 @@ if not any("Notes" in t.properties.name for t in target.tables) and not DRY_RUN:
 
 # ---------- 5. fill Topics + Source ----------
 table = next(t for t in target.tables if t.properties.name == table.properties.name)
+
+# ---------- 4b. test copy: copy the rows over (copy_feature_layer_collection only copies the schema) ----------
+if MAKE_TEST_COPY and table.query(where="1=1", return_count_only=True) == 0 and not DRY_RUN:
+    src_tbl = next(t for t in src.tables if t.properties.name == table.properties.name)
+    skip = {"OBJECTID", "GlobalID", "CreationDate", "Creator", "EditDate", "Editor"}
+    adds = [{"attributes": {k: v for k, v in f.attributes.items() if k not in skip}}
+            for f in src_tbl.query(where="1=1", out_fields="*", return_geometry=False).features]
+    for i in range(0, len(adds), 100):
+        res = table.edit_features(adds=adds[i:i + 100])
+        print(f"copied rows batch {i // 100 + 1}: {sum(r['success'] for r in res['addResults'])} of {len(res['addResults'])}")
 rows = {f.attributes["OBJECTID"]: f.attributes for f in table.query(where="1=1", out_fields="OBJECTID,Title,Topics,Source", return_geometry=False).features}
 by_title = {(a["Title"] or "").strip().lower(): a for a in rows.values()}
 updates, missing = [], []
