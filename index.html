@@ -139,7 +139,7 @@ const CFG = {
   MODE: new URLSearchParams(location.search).get('mode') === 'agol' || sessionStorage.getItem('rc-mode') === 'agol' ? 'agol' : 'local',
   PORTAL: 'https://arc-nhq-gis.maps.arcgis.com',
   CLIENT_ID: '13hFOuf9NjGB45wV',                // OAuth app (Developer credentials) item in the org
-  LAYER: '',                    // .../FeatureServer/0  (RC_GIS_Catalog)
+  LAYER: 'https://services.arcgis.com/pGfbNJoYypmNq86F/arcgis/rest/services/RC_GIS_Catalog_Container/FeatureServer/0',                    // .../FeatureServer/0  (RC_GIS_Catalog)
   NOTES: '',                    // .../FeatureServer/1  (RC_GIS_Catalog_Notes)
   STALE_DAYS: 180,
   STORE: 'rc-catalog-proto-v1'
