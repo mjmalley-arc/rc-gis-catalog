@@ -29,7 +29,11 @@ SOURCES = ["Red Cross", "FEMA", "Esri", "NOAA / NWS", "US Census", "USGS", "NASA
 src = gis.content.get(SOURCE_ITEM_ID)
 if MAKE_TEST_COPY:
     existing = gis.content.search(f'title:"{COPY_NAME}" AND owner:{gis.users.me.username}', item_type="Feature Service")
-    target = existing[0] if existing else src.copy_feature_layer_collection(service_name=COPY_NAME)
+    if existing:
+        target = existing[0]
+    else:
+        cat_id = next(t.properties.id for t in src.tables if t.properties.name == "RC_GIS_Catalog")
+        target = src.copy_feature_layer_collection(service_name=COPY_NAME, layers=[], tables=[cat_id])
     print("Working on COPY:", target.title, target.homepage)
 else:
     target = src
