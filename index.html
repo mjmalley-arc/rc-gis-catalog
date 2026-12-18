@@ -97,12 +97,12 @@ form textarea{min-height:80px;resize:vertical}
 </head>
 <body>
 <header>
- <h1>Situation Unit &amp; Mapping Resource Catalog<small id="who">Prototype on a copy of the 17 Dec 2026 export</small></h1>
+ <h1>Situation Unit &amp; Mapping Resource Catalog<small id="who"></small></h1>
  <input id="q" type="search" placeholder="Search titles, descriptions, tags" aria-label="Search">
  <button class="btn" id="filtersToggle" aria-expanded="false">Filters</button>
  <button class="btn pri" id="addBtn">+ Add resource</button>
 </header>
-<div class="proto" id="modeLine">Prototype mode: changes are saved only in this browser. Nothing touches ArcGIS Online.</div>
+<div class="proto" id="modeLine">Red Cross ArcGIS sign-in required</div>
 <main>
  <aside id="side">
   <h2>Needs attention</h2><div class="facet attn" id="fAttn"></div>
@@ -493,7 +493,8 @@ addEventListener('claude:export', e => e.detail.setRows('#grid', S.items.filter(
     S.items = await DB.load();
   } catch (err) { $('grid').innerHTML = `<div class="empty">Couldn't load the catalog: ${esc(err.message)}</div>`; return; }
   if (CFG.MODE === 'agol') { $('modeLine').textContent = 'Signed in as ' + DB.user; $('who').textContent = 'Anyone in the org can add, fix or remove entries'; }
-  else $('modeLine').innerHTML = 'Prototype mode: changes are saved only in this browser. Nothing touches ArcGIS Online. <button class="btn sm" id="resetBtn" style="margin-left:8px">Reset to original data</button>';
+  else $('who').textContent = 'Demo copy of the 17 Dec 2026 export';
+  if (CFG.MODE !== 'agol') $('modeLine').innerHTML = 'Prototype mode: changes are saved only in this browser. Nothing touches ArcGIS Online. <button class="btn sm" id="resetBtn" style="margin-left:8px">Reset to original data</button>';
   $('resetBtn')?.addEventListener('click', () => local.reset());
   render();
   const m = location.hash.match(/^#item-(\d+)$/); if (m) openItem(m[1]);
