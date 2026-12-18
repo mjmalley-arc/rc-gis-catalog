@@ -145,6 +145,8 @@ const CFG = {
   STORE: 'rc-catalog-proto-v1'
 };
 
+// ?theme=light or ?theme=dark forces a look; otherwise it follows the device (or the page it is embedded in)
+{ const th = new URLSearchParams(location.search).get('theme'); if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th; }
 // Sign-in pop-up coming back from ArcGIS: hand the code to the embedded page and close
 if (window.opener && new URLSearchParams(location.search).get('code')) {
   try { window.opener.postMessage({rcCode: new URLSearchParams(location.search).get('code')}, location.origin); } catch (e) {}
