@@ -1,5 +1,5 @@
 # ArcGIS Online Notebook: weekly link check + thumbnails + digest for RC_GIS_Catalog
-# Run as a scheduled Notebook task (Notebook > Tasks > weekly). Test it on a COPY of the table first.
+# Run as a scheduled Notebook task (Notebook > Tasks > weekly).
 # Needs the fields LinkStatus (string), LinkChecked (date) and attachments enabled on the table.
 
 import os, re, datetime, requests
@@ -7,13 +7,13 @@ from arcgis.gis import GIS
 
 gis = GIS("home")
 os.makedirs("/arcgis/home/thumbs", exist_ok=True)
-CATALOG_ITEM_ID = "<RC_GIS_Catalog_Container item id>"
+CATALOG_ITEM_ID = "e3a37aad823b4230977669cb21a635a1"  # RC_GIS_Catalog_Container
 NOTIFY_GROUP_ID = ""          # optional: group whose members get the weekly digest by email
 AUTO_DELETE_AFTER_DAYS = None  # e.g. 30 to delete items whose link stays Broken that long; None = only flag
 STALE_DAYS = 180
 
 item = gis.content.get(CATALOG_ITEM_ID)
-table = item.tables[0]
+table = next(t for t in item.tables if t.properties.name == "RC_GIS_Catalog")  # not the Notes table
 rows = table.query(where="1=1", out_fields="*", return_geometry=False).features
 now = datetime.datetime.now(datetime.timezone.utc)
 AGOL_ID = re.compile(r"(?:id=|appid=|/items/|/datasets/|/stories/|/experience/|/dashboards/)([0-9a-f]{32})", re.I)
