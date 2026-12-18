@@ -145,6 +145,13 @@ const CFG = {
   STORE: 'rc-catalog-proto-v1'
 };
 
+// Sign-in pop-up coming back from ArcGIS: hand the code to the embedded page and close
+if (window.opener && new URLSearchParams(location.search).get('code')) {
+  try { window.opener.postMessage({rcCode: new URLSearchParams(location.search).get('code')}, location.origin); } catch (e) {}
+  document.documentElement.innerHTML = '<p style="font:16px sans-serif;padding:24px">Signed in. You can close this window.</p>';
+  setTimeout(() => window.close(), 300);
+  throw new Error('sign-in pop-up done');
+}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const splitList = s => String(s || '').split(',').map(t => t.trim()).filter(Boolean);
@@ -183,24 +190,41 @@ const local = {
 const agol = {
   token: null, user: null,
   async signIn() {
-    const p = new URLSearchParams(location.search);
     const saved = JSON.parse(sessionStorage.getItem('rc-tok') || 'null');
     if (saved && saved.exp > now()) { Object.assign(this, saved); return; }
     const redirect = location.origin + location.pathname;
-    if (p.get('code')) {
-      const body = new URLSearchParams({client_id: CFG.CLIENT_ID, grant_type: 'authorization_code', code: p.get('code'), redirect_uri: redirect, code_verifier: sessionStorage.getItem('rc-pkce')});
+    const exchange = async (code, verifier) => {
+      const body = new URLSearchParams({client_id: CFG.CLIENT_ID, grant_type: 'authorization_code', code, redirect_uri: redirect, code_verifier: verifier});
       const r = await (await fetch(CFG.PORTAL + '/sharing/rest/oauth2/token', {method: 'POST', body})).json();
       if (!r.access_token) throw new Error('Sign-in failed');
       Object.assign(this, {token: r.access_token, user: r.username, exp: now() + r.expires_in * 1000});
       sessionStorage.setItem('rc-tok', JSON.stringify({token: this.token, user: this.user, exp: this.exp}));
+    };
+    const code = new URLSearchParams(location.search).get('code');
+    if (code) {   // came back from a full-page sign-in
+      await exchange(code, sessionStorage.getItem('rc-pkce'));
       history.replaceState(null, '', redirect + location.hash);
       return;
     }
     const v = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
-    sessionStorage.setItem('rc-pkce', v);
     const h = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    location.href = CFG.PORTAL + '/sharing/rest/oauth2/authorize?' + new URLSearchParams({client_id: CFG.CLIENT_ID, response_type: 'code', redirect_uri: redirect, code_challenge: h, code_challenge_method: 'S256', expiration: 20160});
-    await new Promise(() => {});
+    const authUrl = CFG.PORTAL + '/sharing/rest/oauth2/authorize?' + new URLSearchParams({client_id: CFG.CLIENT_ID, response_type: 'code', redirect_uri: redirect, code_challenge: h, code_challenge_method: 'S256', expiration: 20160});
+    if (window.top === window) {   // full page: plain redirect
+      sessionStorage.setItem('rc-pkce', v);
+      location.href = authUrl;
+      await new Promise(() => {});
+    }
+    // Inside an Experience Builder Embed: ArcGIS's sign-in page refuses to load in a frame, so sign in through a pop-up window
+    await new Promise((resolve, reject) => {
+      $('grid').innerHTML = `<div class="empty">Sign in with your Red Cross ArcGIS account to see the catalog.<br><br><button class="btn" id="signInBtn">Sign in</button><br><br><a href="${redirect}" target="_blank" rel="noopener">or open the catalog in a new tab</a></div>`;
+      addEventListener('message', async e => {
+        if (e.origin !== location.origin || !e.data || !e.data.rcCode) return;
+        try { await exchange(e.data.rcCode, v); resolve(); } catch (err) { reject(err); }
+      });
+      $('signInBtn').onclick = () => {
+        if (!window.open(authUrl, 'rcSignIn', 'width=520,height=680')) toast('Allow pop-ups for this page to sign in');
+      };
+    });
   },
   async call(url, params = {}, post = false) {
     const body = new URLSearchParams({f: 'json', token: this.token, ...params});
