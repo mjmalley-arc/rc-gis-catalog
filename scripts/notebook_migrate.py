@@ -16,7 +16,7 @@ import csv
 
 gis = GIS("home")
 
-SOURCE_ITEM_ID = "<RC_GIS_Catalog_Container item id>"  # from the item page URL (?id=...)
+SOURCE_ITEM_ID = "e3a37aad823b4230977669cb21a635a1"  # RC_GIS_Catalog_Container (item page URL, ?id=...)
 MAKE_TEST_COPY = True        # True: work on a new copy. False: change the real table (do this only after the copy looks right)
 COPY_NAME = "RC_GIS_Catalog_TEST"
 MAPPING_CSV = "/arcgis/home/category-migration-draft.csv"
@@ -27,6 +27,8 @@ SOURCES = ["Red Cross", "FEMA", "Esri", "NOAA / NWS", "US Census", "USGS", "NASA
 
 # ---------- 1. pick the target ----------
 src = gis.content.get(SOURCE_ITEM_ID)
+if src is None:
+    raise SystemExit(f"Item {SOURCE_ITEM_ID} not found: check SOURCE_ITEM_ID")
 if MAKE_TEST_COPY:
     existing = gis.content.search(f'title:"{COPY_NAME}" AND owner:{gis.users.me.username}', item_type="Feature Service")
     if existing:
